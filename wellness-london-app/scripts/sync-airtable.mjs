@@ -20,7 +20,7 @@ const publicDirectoryFields = new Set([
   "Theme Tags Standardized", "Primary Pillar", "Best For Standardized", "Type of Experience", "Access Type",
   "Overall Price Range", "Google Rating", "Google Review Count", "Booking Link", "Opening Hours",
   "Editorial Summary", "Good To Know", "Neighborhood", "Area of London", "Instagram Link", "Best For",
-  "Editorial Verdict", "Price From", "Experience Type", "Showers Available", "Towels Included", "Atmosphere",
+  "Editorial Verdict", "Price From", "Price Notes", "Session Duration", "Experience Type", "Showers Available", "Towels Included", "Atmosphere",
   "Well Suited For", "Publish Status", "Indexable", "Verification Status", "Last Checked", "Clinic Model",
   "Clinical Oversight", "Confirmed Diagnostics", "Assessment Format", "Results Included", "Venue Confirmed",
   "Service Last Verified", "Access Model", "Social Format", "Community Features", "Social & Community Note",
