@@ -3,6 +3,7 @@
 import {
   normaliseSessionFormat,
   comparisonSignature,
+  comparisonVenueCta,
 } from "@/lib/comparison-values";
 import { venuePrice } from "@/lib/venue-pricing";
 
@@ -131,6 +132,34 @@ function displayValue(value: string | string[] | undefined) {
       </details>
     );
   return text;
+}
+
+function ComparisonExternalCta({
+  facility,
+  className,
+}: {
+  facility: FacilityCardFacility;
+  className: string;
+}) {
+  const cta = comparisonVenueCta(facility);
+  if (!cta) return null;
+
+  return (
+    <TrackedExternalLink
+      href={cta.href}
+      eventName="listing_cta_click"
+      properties={{
+        facility_slug: facility.slug,
+        source: "comparison",
+        cta_type: cta.type,
+      }}
+      className={className}
+    >
+      {cta.type === "booking" ? "Book with venue" : "Visit venue website"}
+      <span className="sr-only">{`: ${facility.name} (opens in a new tab)`}</span>
+      <span aria-hidden="true" className="ml-1">↗</span>
+    </TrackedExternalLink>
+  );
 }
 
 export default function VenueComparison({
@@ -366,7 +395,7 @@ export default function VenueComparison({
           </div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {selectedFacilities.map((facility) => (
-              <article key={facility.slug} className="min-w-0 rounded-xl border border-[#d8cebf] bg-[#fbf8f1] p-3 sm:p-4">
+              <article key={facility.slug} className="flex min-w-0 flex-col rounded-xl border border-[#d8cebf] bg-[#fbf8f1] p-3 sm:p-4">
                 <h3 className="text-sm font-semibold leading-5">
                   <Link href={`/facility/${facility.slug}`} className="underline-offset-4 hover:underline">
                     {facility.name}
@@ -393,9 +422,15 @@ export default function VenueComparison({
                     </dd>
                   </div>
                 </dl>
-                <Link href={`/facility/${facility.slug}`} className="mt-3 inline-flex min-h-10 items-center text-sm font-medium underline underline-offset-4">
-                  View details
-                </Link>
+                <div className="mt-auto flex flex-col items-start pt-3">
+                  <ComparisonExternalCta
+                    facility={facility}
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#29241d] px-2.5 py-2 text-center text-sm font-medium leading-5 text-[#fbf8f1] transition hover:bg-[#4a3f30] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#29241d]"
+                  />
+                  <Link href={`/facility/${facility.slug}`} className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
+                    View details
+                  </Link>
+                </div>
               </article>
             ))}
           </div>
@@ -504,26 +539,11 @@ export default function VenueComparison({
                         {facility.neighbourhood || facility.location}
                       </p>
                       <div className="mt-3 flex flex-col items-start gap-2 text-sm font-normal">
-                        {(facility.bookingLink || facility.website) &&
-                        (facility.bookingLink || facility.website)?.startsWith(
-                          "http",
-                        ) ? (
-                          <TrackedExternalLink
-                            href={(facility.bookingLink || facility.website)!}
-                            eventName="listing_cta_click"
-                            properties={{
-                              facility_slug: facility.slug,
-                              source: "comparison",
-                              cta_type: facility.bookingLink
-                                ? "booking"
-                                : "website",
-                            }}
+                        {selectedFacilities.length === 1 ? (
+                          <ComparisonExternalCta
+                            facility={facility}
                             className="inline-flex min-h-11 items-center underline underline-offset-4"
-                          >
-                            {facility.bookingLink
-                              ? "Book with venue ↗"
-                              : "Visit venue website ↗"}
-                          </TrackedExternalLink>
+                          />
                         ) : null}
                         <button
                           type="button"
