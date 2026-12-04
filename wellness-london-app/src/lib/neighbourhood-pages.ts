@@ -58,16 +58,16 @@ export const neighbourhoodPages: NeighbourhoodPage[] = [
   },
   {
     slug: "canary-wharf",
-    title: "Wellness in Canary Wharf",
+    title: "Saunas in Canary Wharf",
     shortTitle: "Canary Wharf",
     href: "/neighbourhoods/canary-wharf",
     region: "East London",
-    metaTitle: "Wellness in Canary Wharf | Sauna & Cold Plunge | Well+",
+    metaTitle: "Saunas in Canary Wharf: Prices, Cold Plunges & Booking | Well+",
     metaDescription:
-      "Compare Canary Wharf outdoor swimming, sauna, cold plunge, contrast therapy and health clubs, with access and booking details.",
-    eyebrow: "Docklands recovery",
+      "Compare Arc, Skuna and Sea Lanes for a one-off sauna visit in Canary Wharf. See published prices, cold-plunge access and where to book without a membership.",
+    eyebrow: "Canary Wharf · Sauna & cold plunge",
     intro:
-      "Canary Wharf has six listings spanning public contrast sessions, dockside sauna, outdoor swimming with sauna, two Third Space health clubs and a separately bookable recovery spa.",
+      "For a sauna without a membership, choose between Arc’s communal sauna and ice baths, a wood-fired sauna at Skuna, or a swim and sauna at Sea Lanes. Compare the cost of one visit and what’s included before you book.",
     summary:
       "Arc offers guided and self-directed communal contrast sessions. Skuna provides shared or private dockside sauna. Sea Lanes pairs its floating 50-metre pool with waterfront sauna. Third Space Canary Wharf and Wood Wharf are members' clubs, while selected Recovery Spa treatments at Canada Square can be booked by non-members.",
     bestFor: [

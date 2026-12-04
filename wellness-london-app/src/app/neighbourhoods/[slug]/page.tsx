@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Script from "next/script";
 import { notFound } from "next/navigation";
+import CanaryWharfSaunaComparison from "@/components/CanaryWharfSaunaComparison";
 import FacilityCard from "@/components/FacilityCard";
 import { getFacilities } from "@/lib/airtable";
 import { dedupeFacilities } from "@/lib/dedupe-facilities";
@@ -380,6 +381,12 @@ export default async function NeighbourhoodPage({
           </p>
         </div>
       </section>
+
+      {page.slug === "canary-wharf" && (
+        <CanaryWharfSaunaComparison
+          publishedSlugs={displayFacilities.map(({ slug }) => slug)}
+        />
+      )}
 
       <section className="px-5 py-8 sm:px-6 md:py-12">
         <div className="mx-auto max-w-6xl">
