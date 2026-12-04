@@ -52,8 +52,8 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
             Compare venues.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-8 text-[#5f574c] sm:text-lg">
-            See the practical differences together, then open the full profile
-            before booking.
+            See the practical differences together, then view details or book
+            directly with the venue.
           </p>
         </div>
         <VenueComparison facilities={facilities} initialSlugs={initialSlugs} />
