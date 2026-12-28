@@ -23,7 +23,7 @@ const publicDirectoryFields = new Set([
   "Editorial Verdict", "Price From", "Price Notes", "Session Duration", "Experience Type", "Showers Available", "Towels Included", "Atmosphere",
   "Well Suited For", "Publish Status", "Indexable", "Verification Status", "Last Checked", "Clinic Model",
   "Clinical Oversight", "Confirmed Diagnostics", "Assessment Format", "Results Included", "Venue Confirmed",
-  "Service Last Verified", "Access Model", "Social Format", "Community Features", "Social & Community Note",
+  "Service Last Verified", "Beginner Friendly", "Access Model", "Social Format", "Community Features", "Social & Community Note",
 ]);
 
 const mappingFields = new Set([
@@ -80,7 +80,8 @@ function imageExtension(attachment) {
 
 async function fileExists(path) {
   try {
-    return (await stat(path)).size > 0;
+    const info = await stat(path);
+    return info.isFile() && info.size > 0;
   } catch {
     return false;
   }
@@ -106,6 +107,7 @@ async function downloadImage(url, destination) {
 async function mirrorAttachments(record) {
   const slug = slugFor(record);
   const fields = record.fields;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Cannot mirror attachments for an invalid venue slug.");
 
   for (const fieldName of ["Cover Image", "Images"]) {
     const attachments = Array.isArray(fields[fieldName]) ? fields[fieldName] : [];
@@ -113,6 +115,7 @@ async function mirrorAttachments(record) {
 
     for (const attachment of attachments) {
       if (!attachment?.id || !attachment?.url) continue;
+      if (!/^[A-Za-z0-9_-]+$/.test(attachment.id)) throw new Error(`Invalid attachment ID for ${slug}`);
 
       if (attachment.url.startsWith("/venues/")) {
         mirrored.push({ id: attachment.id, url: attachment.url, filename: attachment.filename || "Well+ image" });
@@ -176,6 +179,43 @@ export function validateDirectoryRecords(records, previousPublishedCount = 0) {
     throw new Error(
       `Published venue count fell from ${previousPublishedCount} to ${records.length}. Set ALLOW_LARGE_DIRECTORY_REDUCTION=true only after confirming the removal.`,
     );
+  }
+}
+
+/** Stop publication if a still-published venue loses existing imagery. Deliberate
+ * removals are reviewed separately; never silently reattach withdrawn photos. */
+export function validatePhotoRetention(previousRecords, nextRecords, allowReviewedRemoval = false) {
+  const nextById = new Map(nextRecords.map((record) => [record.id, record]));
+  const removed = [];
+  for (const previous of previousRecords.filter(isPublishedIndexable)) {
+    const next = nextById.get(previous.id);
+    if (!next) continue; // Venue deliberately removed from the published set.
+    for (const field of ["Cover Image", "Images"]) {
+      const nextIds = new Set((next.fields[field] || []).map((attachment) => attachment.id));
+      for (const attachment of previous.fields[field] || []) {
+        if (attachment.id && !nextIds.has(attachment.id)) removed.push(`${slugFor(previous)}: ${field} ${attachment.id}`);
+      }
+    }
+  }
+  if (removed.length && !allowReviewedRemoval) {
+    throw new Error(`Published photo references would be removed: ${removed.join("; ")}. Review intended removals or restore authorised attachments in Airtable before publishing.`);
+  }
+  return removed;
+}
+
+export async function validateMirroredImageFiles(records) {
+  for (const record of records) {
+    for (const field of ["Cover Image", "Images"]) {
+      for (const attachment of record.fields[field] || []) {
+        const url = String(attachment.url || "");
+        const segments = url.split("/");
+        if (segments.length !== 4 || segments[1] !== "venues" || segments[2] !== slugFor(record)
+          || !/^[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp|avif|gif)$/i.test(segments[3])) {
+          throw new Error(`Invalid local image path for ${slugFor(record)}: ${url}`);
+        }
+        if (!(await fileExists(join(publicRoot, url)))) throw new Error(`Missing image file for ${slugFor(record)}: ${url}`);
+      }
+    }
   }
 }
 
@@ -258,6 +298,8 @@ async function publishSnapshots(rawDirectoryRecords, rawMappingRecords) {
 
   for (const record of directoryRecords) await mirrorAttachments(record);
   validateDirectoryRecords(directoryRecords, previousPublishedCount);
+  validatePhotoRetention(previousDirectory?.records || [], directoryRecords, process.env.ALLOW_REVIEWED_PHOTO_REMOVAL === "true");
+  await validateMirroredImageFiles(directoryRecords);
   validateMappingRecords(serviceMappingRecords);
 
   const now = new Date().toISOString();
@@ -293,6 +335,7 @@ async function main() {
     const directory = await readJson(directoryPath);
     const mappings = await readJson(mappingPath);
     validateDirectoryRecords(directory?.records || []);
+    await validateMirroredImageFiles(directory.records);
     validateMappingRecords(mappings?.records || []);
     console.log(`Validated snapshot: ${directory.records.length} venues, ${mappings.records.length} service mappings.`);
     return;
@@ -317,7 +360,7 @@ async function main() {
   await publishSnapshots(directoryRecords, serviceMappingRecords);
 }
 
-main().catch((error) => {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) main().catch((error) => {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
 });

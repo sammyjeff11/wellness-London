@@ -14,7 +14,7 @@
     "insights:directory": "node scripts/generate-directory-insights.mjs",
     "photos:audit": "node scripts/photo-queue.mjs",
     "photos:discover": "node scripts/photo-queue.mjs --discover",
-    "test:photos": "node --test scripts/photo-queue.test.mjs"
+    "test:photos": "node --test scripts/photo-queue.test.mjs scripts/sync-airtable.test.mjs"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

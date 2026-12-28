@@ -50,3 +50,26 @@ test("Arc introduction is a pack, not a single-session price", () => {
   assert.equal(venuePrice(arc).comparable, Infinity);
   assert.equal(bookingType(arc), "offer");
 });
+
+test("verified amount-bound price notes supersede historic venue-specific prices", () => {
+  const ssc = { slug: "sauna-social-club-peckham", priceFrom: "£14.99", goodToKnow: "Listed price: £14.99 — public session; Essential sauna, per person. £9.99 is a concession." };
+  assert.equal(venuePrice(ssc).basis, "Essential sauna, per person");
+  assert.equal(venuePrice(ssc).comparable, 14.99);
+  assert.equal(bookingType(ssc), "session");
+  const rooftop = { slug: "rooftop-saunas-hackney", priceFrom: "£20", goodToKnow: "Listed price: £20 — public session; solo private cabin, 30 minutes, weekday off-peak. Group price differs." };
+  assert.equal(venuePrice(rooftop).comparable, 20);
+  assert.match(venuePrice(rooftop).label, /solo private cabin/);
+  const assessment = { slug: "neko-health-victoria", priceFrom: "£299", goodToKnow: "Listed price: £299 — assessment; one-hour preventive health scan with clinician review." };
+  assert.equal(venuePrice(assessment).comparable, Infinity);
+  assert.equal(bookingType(assessment), "unconfirmed");
+});
+test("unmatched or conflicting price markers fail closed instead of reusing stale interpretations", () => {
+  assert.equal(venuePrice({slug: "sauna-social-club-peckham",priceFrom:"£14.99"}).basis, "basis unconfirmed");
+  assert.equal(venuePrice({slug: "arc-canary-wharf",priceFrom:"£25"}).basis, "basis unconfirmed");
+  assert.equal(venuePrice({slug: "cloud-twelve",priceFrom:"£100"}).comparable, Infinity);
+  assert.equal(venuePrice({slug: "pulse-club-sauna-fulham",priceFrom:"£39",goodToKnow:"Listed price: £39 — introductory offer; three classes."}).comparable, Infinity);
+  const stale = {slug:"bxr-lab",priceFrom:"£45",goodToKnow:"Listed price: £70 — public session; 45-minute LAB session."};
+  assert.equal(venuePrice(stale).basis, "basis unconfirmed");
+  assert.equal(venuePrice({priceFrom:"£20",priceNotes:"Listed price: £20 — group booking; total for four people."}).comparable, Infinity);
+  assert.equal(venuePrice({priceFrom:"£20",goodToKnow:"Listed price: £20 — public session; 30 minutes.", accessType:"Members only"}).comparable, Infinity);
+});
