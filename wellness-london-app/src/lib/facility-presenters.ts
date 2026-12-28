@@ -38,11 +38,13 @@ export function toDirectoryFacility(
     brandOperator: facility.brandOperator,
     address: facility.address,
     imageUrl: facility.images[0]?.url,
+    imageCredit: facility.images[0]?.credit,
     imageAlt: getFacilityImageAlt(facility),
     galleryImages: facility.images
       .map((image, index) => ({
         url: image.url,
         filename: getFacilityImageAlt(facility, index),
+        credit: image.credit,
       }))
       .filter((image) => Boolean(image.url)),
     location: getFacilityLocation(facility),

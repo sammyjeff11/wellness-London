@@ -1,3 +1,4 @@
+import { canUseVenueHero } from "@/lib/image-utils";
 import SafeImage from "@/components/SafeImage";
 import Link from "next/link";
 import AnalyticsPageView from "@/components/AnalyticsPageView";
@@ -147,8 +148,8 @@ export default async function ActivityServicePage({
     activityFacilities.map(toDirectoryFacility),
   );
   const heroImage = activityFacilities.find(
-    (facility) => facility.images.length > 0,
-  )?.images[0];
+    (facility) => facility.images.some(canUseVenueHero),
+  )?.images.find(canUseVenueHero);
   const relatedLinks = [
     ...activity.related.map((link) => ({
       ...link,
@@ -194,6 +195,7 @@ export default async function ActivityServicePage({
           {heroImage ? (
             <SafeImage
               src={heroImage.url}
+              credit={heroImage.credit}
               alt={`${activity.label} venue in London`}
               fill
               priority

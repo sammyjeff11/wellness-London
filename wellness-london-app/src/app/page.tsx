@@ -1,3 +1,4 @@
+import { canUseVenueHero } from "@/lib/image-utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
@@ -68,9 +69,9 @@ export default async function Home() {
     return facility ? [facility] : [];
   });
   const heroFacility = facilities.find(
-    (facility) => facility.images.length > 0,
+    (facility) => facility.images.some(canUseVenueHero),
   );
-  const heroImage = heroFacility?.images[0];
+  const heroImage = heroFacility?.images.find(canUseVenueHero);
 
   return (
     <main className="min-h-screen bg-[#f4efe6] text-[#29241d]">
@@ -82,6 +83,7 @@ export default async function Home() {
             {heroImage ? (
               <SafeImage
                 src={heroImage.url}
+                credit={heroImage.credit}
                 alt={
                   heroFacility
                     ? `${heroFacility.name} wellness venue in ${heroFacility.neighbourhood || "London"}`

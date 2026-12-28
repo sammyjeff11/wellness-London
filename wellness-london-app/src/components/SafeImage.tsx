@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import Image from "next/image";
 import { safeImageUrl } from "@/lib/image-utils";
 
 type SafeImageProps = Omit<ComponentProps<typeof Image>, "src"> & {
   src?: string | null;
   fallback?: ReactNode;
+  credit?: string;
 };
 
 function DefaultImageFallback({ alt }: { alt: string }) {
@@ -17,7 +18,8 @@ function DefaultImageFallback({ alt }: { alt: string }) {
   );
 }
 
-export default function SafeImage({ src, alt, fallback, onError, ...props }: SafeImageProps) {
+export default function SafeImage({ src, alt, fallback, credit, onError, ...props }: SafeImageProps) {
+  const creditId = useId();
   const imageUrl = safeImageUrl(src);
   const [loadError, setLoadError] = useState<{ src?: string; failed: boolean }>({ failed: false });
   const hasLoadError = Boolean(imageUrl && loadError.src === imageUrl && loadError.failed);
@@ -27,14 +29,18 @@ export default function SafeImage({ src, alt, fallback, onError, ...props }: Saf
   }
 
   return (
-    <Image
+    <>
+      <Image
       {...props}
       src={imageUrl}
       alt={alt}
+      aria-describedby={[props["aria-describedby"], credit ? creditId : undefined].filter(Boolean).join(" ") || undefined}
       onError={(event) => {
         setLoadError({ src: imageUrl, failed: true });
         onError?.(event);
       }}
     />
+    {credit ? <span id={creditId} className="pointer-events-none absolute right-2 top-2 z-10 max-w-[80%] rounded bg-black/90 px-2 py-1 text-right text-xs font-medium leading-snug text-white">{credit}</span> : null}
+    </>
   );
 }

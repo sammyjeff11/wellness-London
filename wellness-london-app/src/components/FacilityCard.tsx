@@ -21,7 +21,8 @@ export type FacilityCardFacility = {
   address?: string;
   imageUrl?: string;
   imageAlt?: string;
-  galleryImages?: { url: string; filename?: string }[];
+  imageCredit?: string;
+  galleryImages?: { url: string; filename?: string; credit?: string }[];
   location?: string;
   neighbourhood?: string;
   areaOfLondon?: string;
@@ -92,6 +93,7 @@ export default function FacilityCard({
     2,
   );
   const photo = facility.imageUrl || facility.galleryImages?.[0]?.url;
+  const photoCredit = facility.galleryImages?.find((image) => image.url === photo)?.credit || (photo === facility.imageUrl ? facility.imageCredit : undefined);
   const price = venuePrice(facility);
   const operatorCta = showOperatorLink && serviceDiscoveryRank(facility) <= 2 ? comparisonVenueCta(facility) : null;
   const access = cleanValue(facility.accessType);
@@ -125,11 +127,12 @@ export default function FacilityCard({
         <Link
           href={`/facility/${facility.slug}`}
           onClick={trackClick}
-          aria-label={`View ${facility.name}`}
+          aria-label={`View ${facility.name}${photoCredit ? `, ${photoCredit}` : ""}`}
           className="relative block aspect-[4/3] overflow-hidden"
         >
           <SafeImage
             src={photo}
+            credit={photoCredit}
             alt={facility.imageAlt || facility.name}
             fill
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"

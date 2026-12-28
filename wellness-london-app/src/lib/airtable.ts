@@ -18,6 +18,8 @@ export type AirtableImage = {
   id: string;
   url: string;
   filename: string;
+  credit?: string;
+  heroAllowed?: boolean;
 };
 
 export type ServiceKey =
@@ -105,6 +107,8 @@ type AirtableAttachment = {
   id?: string;
   url?: string;
   filename?: string;
+  credit?: string;
+  heroAllowed?: boolean;
 };
 
 type AirtableSelectValue = {
@@ -339,6 +343,7 @@ function normaliseImages(
       id: image.id || url,
       url,
       filename: image.filename || "Well+ image",
+      ...(image.credit ? { credit: image.credit, heroAllowed: image.heroAllowed === true } : {}),
     });
 
     return images;
