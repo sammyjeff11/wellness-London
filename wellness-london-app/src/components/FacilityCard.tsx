@@ -2,7 +2,9 @@
 import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import SaveVenueButton from "@/components/SaveVenueButton";
-import { normaliseSessionFormat } from "@/lib/comparison-values";
+import TrackedExternalLink from "@/components/TrackedExternalLink";
+import { comparisonVenueCta, normaliseSessionFormat } from "@/lib/comparison-values";
+import { serviceDiscoveryRank } from "@/lib/service-discovery";
 import { venuePrice } from "@/lib/venue-pricing";
 import { trackEvent } from "@/lib/analytics";
 import { getUsefulServiceLabels } from "@/lib/discovery-labels";
@@ -63,6 +65,7 @@ type FacilityCardProps = {
   compact?: boolean;
   prioritisedService?: string;
   showSaveButton?: boolean;
+  showOperatorLink?: boolean;
   distanceKm?: number;
   variant?: "feature" | "directory";
   compareWithSlugs?: string[];
@@ -74,6 +77,7 @@ export default function FacilityCard({
   compact = false,
   prioritisedService,
   showSaveButton = true,
+  showOperatorLink = false,
   distanceKm,
   variant = "directory",
   compareWithSlugs = [],
@@ -89,6 +93,7 @@ export default function FacilityCard({
   );
   const photo = facility.imageUrl || facility.galleryImages?.[0]?.url;
   const price = venuePrice(facility);
+  const operatorCta = showOperatorLink && serviceDiscoveryRank(facility) <= 2 ? comparisonVenueCta(facility) : null;
   const access = cleanValue(facility.accessType);
   const format = cleanValue(normaliseSessionFormat(facility.privateOrShared));
   const duration = cleanValue(facility.sessionDuration);
@@ -157,7 +162,7 @@ export default function FacilityCard({
             "Wellness venue"}
         </p>
         <div className="mt-4 space-y-2 border-t border-[#d8cebf] pt-4 text-sm leading-6">
-          <p className="font-semibold text-[#29241d]">{price.label || "Price not yet confirmed"}</p>
+          <p className="font-semibold text-[#29241d]">{price.label ? <>{prioritisedService ? <span className="block text-xs font-normal text-[#5f574c]">Listed venue offer (check chosen service)</span> : null}{price.label}</> : "Check price with venue"}</p>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[#5f574c]">
             <dt className="font-medium">Access</dt>
             <dd className="text-[#29241d]">{access || "Check with venue"}</dd>
@@ -185,6 +190,14 @@ export default function FacilityCard({
             aria-label={`Compare ${facility.name} with other venues`}
           >Compare</Link>
         </div>
+        {operatorCta ? (
+          <TrackedExternalLink href={operatorCta.href} eventName="listing_cta_click"
+            ariaLabel={`${operatorCta.type === "booking" ? "Check booking at" : "Visit website for"} ${facility.name} (opens in new tab)`}
+            properties={{ facility_slug: facility.slug, facility_name: facility.name, service_type: source, source: "service_card", cta_type: operatorCta.type }}
+            className="mt-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#a99a85] px-4 text-sm font-medium hover:bg-[#f4efe6]">
+            {operatorCta.type === "booking" ? "Check booking ↗" : "Venue website ↗"}
+          </TrackedExternalLink>
+        ) : null}
         <p className="mt-2 text-xs text-[#5f574c]">{checked ? `Information checked ${checked}` : "Details may need confirmation"}</p>
       </div>
     </article>

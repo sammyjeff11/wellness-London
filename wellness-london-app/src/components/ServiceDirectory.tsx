@@ -11,7 +11,8 @@ import { guidanceOptions } from "@/lib/venue-facts";
 import { useDirectoryUrl } from "@/lib/use-directory-url";
 import { normaliseSessionFormat } from "@/lib/comparison-values";
 import { venuePrice, sessionPriceBand, bookingType } from "@/lib/venue-pricing";
-import { isMembershipRestricted, venueBookingPriority } from "@/lib/venue-access";
+import { isMembershipRestricted } from "@/lib/venue-access";
+import { compareServiceDiscovery } from "@/lib/service-discovery";
 import OverlayDialog from "@/components/OverlayDialog";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -260,7 +261,7 @@ export default function ServiceDirectory({
       if (searchValue && sort === "recommended") {
         return (
           rankVenueSearch(b, searchValue) - rankVenueSearch(a, searchValue) ||
-          (b.profileCompletenessScore || 0) - (a.profileCompletenessScore || 0)
+          (!directoryMode ? compareServiceDiscovery(a, b) : (b.profileCompletenessScore || 0) - (a.profileCompletenessScore || 0))
         );
       }
       if (sort === "price-low")
@@ -275,8 +276,7 @@ export default function ServiceDirectory({
       // For service searches, show accessible bookings first without removing clubs.
       // A known public access field is not evidence of live availability.
       if (!directoryMode && sort === "recommended") {
-        const accessDelta = venueBookingPriority({ accessType: a.accessType, bookingCategory: bookingType(a) }) - venueBookingPriority({ accessType: b.accessType, bookingCategory: bookingType(b) });
-        if (accessDelta !== 0) return accessDelta;
+        return compareServiceDiscovery(a, b);
       }
       return (
         (b.profileCompletenessScore || 0) - (a.profileCompletenessScore || 0)
@@ -882,6 +882,7 @@ export default function ServiceDirectory({
                   source={serviceType}
                   prioritisedService={prioritisedService}
                   showSaveButton
+                  showOperatorLink={!directoryMode}
                   compareWithSlugs={savedSlugs}
                   distanceKm={distanceBySlug[facility.slug]}
                 />

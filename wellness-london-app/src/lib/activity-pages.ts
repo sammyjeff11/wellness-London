@@ -178,7 +178,7 @@ export const activityPages: ActivityPageConfig[] = [
         text: "Spaces combining heat and cold in one structured recovery ritual.",
       },
       {
-        href: "/collections/best-sauna-london",
+        href: "/editorial/best-saunas-london",
         label: "Best saunas in London",
         text: "Compare sauna venues by setting, access and facilities.",
       },
@@ -439,7 +439,7 @@ export const activityPages: ActivityPageConfig[] = [
         text: "Cold-water recovery spaces and ice baths.",
       },
       {
-        href: "/collections/best-sauna-london",
+        href: "/editorial/best-saunas-london",
         label: "Best saunas in London",
         text: "Compare heat-led venues across London.",
       },

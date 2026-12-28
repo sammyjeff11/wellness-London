@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import ResearchedShortlist from "@/components/ResearchedShortlist";
-const title = "Best saunas in London: compare the formats";
+const title = "Best saunas in London: a researched shortlist";
 const description = "Compare a researched shortlist of London saunas: communal sessions, banya, guided contrast and private booking options, with sources and clear price conditions.";
 export const metadata: Metadata = { title: `${title} | Well+`, description, alternates: { canonical: "/editorial/best-saunas-london" }, openGraph: { title, description, type: "article", url: "/editorial/best-saunas-london" } };
 const picks = [

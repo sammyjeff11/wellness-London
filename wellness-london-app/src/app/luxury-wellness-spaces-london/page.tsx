@@ -3,10 +3,11 @@ import Link from "next/link";
 import FacilityCard from "@/components/FacilityCard";
 import { getFacilities } from "@/lib/airtable";
 import { dedupeFacilities } from "@/lib/dedupe-facilities";
+import { bookingType } from "@/lib/venue-pricing";
 import { toDirectoryFacility } from "@/lib/facility-presenters";
 
 export const metadata: Metadata = {
-  title: "Luxury Wellness Spaces in London | Well+",
+  title: "Luxury Wellness London: Spas, Clubs & Clinics | Well+",
   description:
     "Compare luxury wellness venues in London, including hotel spas, private saunas, members' clubs and clinic-led services.",
   alternates: {
@@ -14,49 +15,31 @@ export const metadata: Metadata = {
   },
 };
 
-const luxuryKeywords = [
-  "luxury",
-  "premium",
-  "private",
-  "boutique",
-  "design",
-  "calm",
-  "clinic",
-  "longevity",
-  "members",
-  "high-end",
-];
+type LuxuryVenue = ReturnType<typeof toDirectoryFacility>;
 
-function scoreFacility(facility: ReturnType<typeof toDirectoryFacility>) {
-  const searchable = [
-    facility.description,
-    facility.accessType,
-    facility.privateOrShared,
-    facility.premiumLevel,
-    ...(facility.bestFor || []),
-    ...(facility.experienceType || []),
-    ...(facility.services || []),
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-
-  const keywordScore = luxuryKeywords.reduce((score, keyword) => score + (searchable.includes(keyword) ? 1 : 0), 0);
-  const premiumScore = searchable.includes("premium") || searchable.includes("luxury") ? 3 : 0;
-  const privateScore = searchable.includes("private") ? 2 : 0;
-
-  return keywordScore + premiumScore + privateScore + (facility.profileCompletenessScore || 0);
+function premiumCandidate(venue: LuxuryVenue) {
+  return /^(£{3,4})$|\b(premium|luxury)\b/i.test(venue.premiumLevel || venue.priceRange || "");
 }
 
 export default async function LuxuryWellnessSpacesPage() {
   const facilities = await getFacilities();
-
-  const selectedFacilities = dedupeFacilities(
-    facilities
-      .map(toDirectoryFacility)
-      .filter((facility) => scoreFacility(facility) > 0)
-      .sort((a, b) => scoreFacility(b) - scoreFacility(a))
-  ).slice(0, 9);
+  const candidates = dedupeFacilities(facilities.map(toDirectoryFacility))
+    .filter(premiumCandidate)
+    .sort((a, b) => (b.profileCompletenessScore || 0) - (a.profileCompletenessScore || 0));
+  const groups = [
+    { title: "Spas & bathhouses", description: "Compare thermal access, treatments and guest restrictions.", matches: (venue: LuxuryVenue) => /spa|bathhouse/i.test(venue.venueType || "") },
+    { title: "Wellness & recovery clubs", description: "Check whether a day visit is possible or a membership is required.", matches: (venue: LuxuryVenue) => /club|recovery studio/i.test(venue.venueType || "") },
+    { title: "Clinics & assessments", description: "Compare what the published assessment includes, who provides it and any additional costs.", matches: (venue: LuxuryVenue) => /clinic/i.test(venue.venueType || "") },
+  ].map((group) => {
+    const seen = new Set<string>();
+    const venues = candidates.filter(group.matches).sort((a, b) => Number(bookingType(a) === "membership") - Number(bookingType(b) === "membership")).filter((venue) => {
+      const brand = (venue.brandOperator || venue.businessName || venue.name).toLowerCase();
+      if (seen.has(brand)) return false;
+      seen.add(brand);
+      return true;
+    }).slice(0, 3);
+    return { ...group, venues };
+  }).filter((group) => group.venues.length > 0);
 
   return (
     <main className="min-h-screen bg-[#f8f5ef] text-[#211d18]">
@@ -105,18 +88,26 @@ export default async function LuxuryWellnessSpacesPage() {
             <div>
               <p className="mb-3 text-[11px] uppercase tracking-[0.24em] text-[#6f6048]">Selected venues</p>
               <h2 className="font-serif text-3xl font-normal leading-tight sm:text-4xl md:text-5xl">
-                London venues where the service should justify the price.
+                Compare by venue type.
               </h2>
             </div>
             <p className="max-w-2xl text-sm leading-7 text-[#5f574c] md:text-base">
-              Selected using venue type, access model, privacy, facilities and service detail—not branding alone.
+              These examples have a published premium price tier and documented venue type. Price is not a quality rating or a recommendation of clinical services.
             </p>
           </div>
 
-          <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
-            {selectedFacilities.map((facility) => (
-              <FacilityCard key={facility.slug} facility={facility} source="collection_luxury_wellness" />
+          <div className="space-y-10">
+            {groups.map((group) => (
+              <section key={group.title} className="border-t border-[#d8cebf] pt-6">
+                <h3 className="font-serif text-2xl">{group.title}</h3>
+                <p className="mb-5 mt-2 text-sm leading-6 text-[#5f574c]">{group.description}</p>
+                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  {group.venues.map((facility) => <FacilityCard key={facility.slug} facility={facility} source="collection_luxury_wellness" showOperatorLink />)}
+                </div>
+              </section>
             ))}
+            {groups.length === 0 ? <p className="text-sm">No venues currently have a confirmed premium price tier and matching venue type.</p> : null}
+            <Link href="/explore" className="inline-flex min-h-11 items-center underline underline-offset-4">Browse the full directory →</Link>
           </div>
         </div>
       </section>
@@ -131,7 +122,7 @@ export default async function LuxuryWellnessSpacesPage() {
           </div>
           <div className="space-y-5 text-sm leading-8 text-[#fbf8f1]/78 md:text-base">
             <p>
-              At the better venues, the extra spend buys something tangible: more privacy, stronger facilities, experienced staff, longer access or smoother service.
+              Before paying more, look for tangible inclusions: private space, thermal access, longer appointments or clearly stated staff support.
             </p>
             <p>
               The offer may be clinical, spa-led or recovery-focused, so compare inclusions rather than assuming every expensive venue provides the same experience.

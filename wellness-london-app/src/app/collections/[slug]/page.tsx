@@ -115,16 +115,21 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
       )
   );
   const curatedPicks = getCuratedPicks(collectionFacilities, collection.featuredSections, socialProfiles);
-  const otherFacilities = isBestCollection
-    ? excludeSelectedPicks(
-        collectionFacilities,
-        curatedPicks.flatMap((pick) => (pick.facility ? [pick.facility.slug] : [])),
-      )
-    : collectionFacilities;
+  const directoryHref: Record<string, string> = {
+    "best-cold-plunge-london": "/cold-plunge-london",
+    "best-contrast-therapy-london": "/contrast-therapy-london",
+  };
+  const broadDirectoryHref = directoryHref[collection.slug];
+  const separateDirectory = Boolean(broadDirectoryHref);
+  const selectedFacilities = dedupeFacilities(curatedPicks.flatMap(({ facility }) => facility ? [facility] : []));
+  const visibleFacilities = separateDirectory ? selectedFacilities : collectionFacilities;
+  const otherFacilities = isBestCollection ? excludeSelectedPicks(collectionFacilities, selectedFacilities.map(venue => venue.slug)) : collectionFacilities;
+  const compareHref = `/compare?venues=${encodeURIComponent(selectedFacilities.slice(0, 4).map((venue) => venue.slug).join(","))}`;
+
 
   return (
     <main className="min-h-screen bg-[#f4efe6] text-[#29241d]">
-      <JsonLd data={[itemListJsonLd(collection.title, collection.href, collectionFacilities), breadcrumbJsonLd(collection.title, collection.href)]} />
+      <JsonLd data={[itemListJsonLd(collection.title, collection.href, visibleFacilities), breadcrumbJsonLd(collection.title, collection.href)]} />
 
       <section className="px-5 py-8 sm:px-6 sm:py-12 md:py-16">
         <div className="mx-auto max-w-6xl">
@@ -152,7 +157,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
                     : "Compare current London venues using confirmed services, practical details and suitability for this particular experience."}
                 </p>
                 <p className="mt-4 text-[2rem] font-serif leading-none tracking-[-0.045em]">
-                  {collectionFacilities.length} London spaces
+                  {isBestCollection ? selectedFacilities.length : collectionFacilities.length} {isBestCollection ? "editorial picks" : "London spaces"}
                 </p>
               </div>
             </div>
@@ -187,10 +192,11 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
             </p>
           </div>
 
-          {isBestCollection && otherFacilities.length > 0 ? (
-            <a href="#other-venues" className="mb-5 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
-              Browse {otherFacilities.length} other matching venues
-            </a>
+          {isBestCollection ? (
+            <div className="mb-5 flex flex-wrap items-center gap-4">
+              {selectedFacilities.length >= 2 ? <Link href={compareHref} className="inline-flex min-h-11 items-center rounded-full bg-[#29241d] px-5 py-2 text-sm text-[#fbf8f1]">Compare {Math.min(selectedFacilities.length, 4)} selected venues</Link> : null}
+              {separateDirectory ? <Link href={broadDirectoryHref!} className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Browse the full directory →</Link> : <a href="#other-venues" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Browse more matching venues ↓</a>}
+            </div>
           ) : null}
           <div className="grid gap-6 md:grid-cols-2">
             {curatedPicks.map(({ section, facility }) => (
@@ -202,11 +208,12 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
                     facility={facility}
                     source={`collection_${collection.slug}`}
                     compact
+                    showOperatorLink
                     prioritisedService={section.prioritisedService}
                   />
                 ) : (
                   <div className="rounded-[1.1rem] border border-dashed border-[#d8cebf] bg-[#f4efe6] p-5 text-sm leading-6 text-[#5f574c]">
-                    This editorial selection is being reviewed. Browse the matching directory below in the meantime.
+                    This editorial selection is being reviewed. {separateDirectory ? <Link href={broadDirectoryHref!} className="underline">Browse the full directory.</Link> : "Browse the matching directory below."}
                   </div>
                 )}
               </article>
@@ -215,6 +222,15 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
         </div>
       </section>
 
+      {separateDirectory ? (
+        <section className="px-5 pb-12 sm:px-6">
+          <div className="mx-auto max-w-6xl rounded-xl border border-[#d8cebf] bg-[#fbf8f1] p-6">
+            <h2 className="font-serif text-2xl">Want more options?</h2>
+            <p className="mt-2 text-sm leading-6 text-[#5f574c]">The full directory includes these picks and other matching venues, with filters for location, access and published prices.</p>
+            <Link href={broadDirectoryHref!} className="mt-4 inline-flex min-h-11 items-center font-medium underline underline-offset-4">Explore the full directory →</Link>
+          </div>
+        </section>
+      ) : (
       <section id="other-venues" className="scroll-mt-24 px-5 py-8 sm:px-6 sm:py-12 md:py-14">
         <div className="mx-auto max-w-6xl">
           <div className="mb-7">
@@ -222,15 +238,9 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
               {isBestCollection ? "Other matching venues" : "Full directory"}
             </p>
             <h2 className="font-serif text-[2.35rem] font-normal leading-[1.02] tracking-[-0.02em] sm:text-5xl">
-              {isBestCollection
-                ? "Compare more venues that meet the criteria."
-                : "Compare every matching venue."}
+              {isBestCollection ? "More matching venues" : "Compare every matching venue."}
             </h2>
-            {isBestCollection ? (
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-[#5f574c] sm:text-base sm:leading-7">
-                The selections above are the editorial shortlist. Browse other matching venues below without repeating those picks.
-              </p>
-            ) : null}
+
           </div>
           <ServiceDirectory
             facilities={otherFacilities}
@@ -241,6 +251,7 @@ export default async function CollectionPage({ params }: CollectionPageProps) {
           />
         </div>
       </section>
+      )}
     </main>
   );
 }

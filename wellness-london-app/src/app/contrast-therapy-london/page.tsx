@@ -5,7 +5,7 @@ import { getActivityPage } from "@/lib/activity-pages";
 const activity = getActivityPage("contrast-therapy-london")!;
 
 export const metadata: Metadata = {
-  title: "Contrast Therapy London: Sauna & Cold Plunge | Well+",
+  title: "Contrast Therapy London: Compare Sauna & Ice Baths | Well+",
   description: "Compare London contrast therapy venues combining sauna and cold plunge, with location, access, price and session-format details.",
   alternates: { canonical: activity.canonicalHref },
 };

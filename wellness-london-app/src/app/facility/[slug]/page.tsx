@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SaveVenueButton from "@/components/SaveVenueButton";
-import { normaliseSessionFormat } from "@/lib/comparison-values";
+import { comparisonVenueCta, normaliseSessionFormat } from "@/lib/comparison-values";
+import { explicitPriceCheckDate } from "@/lib/sitemap-dates";
 import { venuePrice } from "@/lib/venue-pricing";
 import { getUsefulServiceLabels } from "@/lib/discovery-labels";
 import FacilityCard from "@/components/FacilityCard";
@@ -351,16 +352,17 @@ export default async function FacilityPage({ params }: FacilityPageProps) {
     servicePillarMappings,
   );
   const website = cleanUrl(facility.website);
-  const bookingLink = cleanUrl(facility.bookingLink);
+  const operatorCta = comparisonVenueCta(facility);
   const instagramLink = normaliseInstagramUrl(facility.instagramLink);
   const hasGallery = facility.images.some((image) =>
     Boolean(cleanUrl(image.url)),
   );
-  const primaryCtaHref = bookingLink || website;
-  const primaryCtaLabel = bookingLink
-    ? "Book with venue ↗"
+  const primaryCtaHref = operatorCta?.href;
+  const primaryCtaLabel = operatorCta?.type === "booking"
+    ? "Check booking ↗"
     : "Visit venue website ↗";
   const price = venuePrice(facility).label;
+  const priceChecked = explicitPriceCheckDate(facility.priceNotes);
   const access = cleanValue(facility.accessType);
   const address = cleanValue(facility.address);
   const postcode = cleanValue(facility.postcode);
@@ -506,6 +508,7 @@ export default async function FacilityPage({ params }: FacilityPageProps) {
                   ? `Information checked ${facility.lastCheckedDate.slice(0, 10)}`
                   : "Check date not confirmed"}
                 .{" "}
+                {priceChecked ? `Offer checked ${priceChecked.toISOString().slice(0, 10)}. ` : null}
                 {website ? (
                   <a
                     href={website}
@@ -533,7 +536,7 @@ export default async function FacilityPage({ params }: FacilityPageProps) {
                       facility_name: facility.name,
                       facility_slug: facility.slug,
                       source: "facility_detail",
-                      cta_type: bookingLink ? "booking" : "website",
+                      cta_type: operatorCta?.type,
                     }}
                     className="rounded-full bg-[#29241d] px-5 py-3 text-sm text-[#fbf8f1] transition hover:bg-[#3d352b]"
                   >

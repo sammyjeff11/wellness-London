@@ -134,15 +134,15 @@ export const collections = [
     slug: "best-cold-plunge-london",
     href: "/collections/best-cold-plunge-london",
     title: "Best cold plunges in London",
-    metaTitle: "Best Cold Plunges in London (2026) | Well+",
+    metaTitle: "Best Cold Plunges in London: Curated Picks | Well+",
     metaDescription:
       "Compare London cold plunge and ice bath venues, including contrast therapy spaces where sauna and cold water are used together.",
     eyebrow: "London cold-plunge shortlist",
     heroText:
-      "Compare standalone cold-water sessions, guided dips and venues that include sauna for contrast therapy.",
+      "Compare shared cold-water formats, guided sessions and venues that combine sauna and cold plunge.",
     introParagraphs: [
       "Cold plunge in London covers cold-water immersion formats such as ice baths, cold tubs and plunge pools. These may be booked as a standalone cold session or as part of a wider contrast therapy ritual.",
-      "Contrast therapy usually means alternating sauna with a cold plunge or ice bath. This shortlist separates standalone cold sessions from full hot-and-cold setups and highlights whether the experience is guided, shared or private and whether sauna access is included.",
+      "Contrast therapy usually means alternating sauna with a cold plunge or ice bath. This shortlist focuses on venues with documented cold-water access and highlights guidance, shared facilities and sauna access. The wider cold plunge directory also covers other cold-water options.",
     ],
     serviceKeys: ["cold-plunge", "contrast-therapy"],
     prioritisedService: "Cold Plunge",
@@ -167,9 +167,9 @@ export const collections = [
         },
       },
       {
-        label: "For a more private session",
+        label: "Private sauna with cold plunge access",
         description:
-          "For people who would rather book a private or small-format cold-water session than enter a larger shared setting.",
+          "Book a private sauna cabin with access to outdoor plunge pools. The cabin is private; check whether the plunge area is shared.",
         editorialPickSlug: "rooftop-saunas-brixton",
         prioritisedService: "Cold Plunge",
         match: {
@@ -191,7 +191,7 @@ export const collections = [
     slug: "best-contrast-therapy-london",
     href: "/collections/best-contrast-therapy-london",
     title: "Best contrast therapy in London",
-    metaTitle: "Best Contrast Therapy in London (2026) | Well+",
+    metaTitle: "Best Sauna & Cold Plunge in London: Curated Picks | Well+",
     metaDescription:
       "Compare the best contrast therapy venues in London, including sauna and ice bath, sauna and cold plunge, hot-and-cold recovery and guided contrast sessions.",
     eyebrow: "London hot-and-cold shortlist",
@@ -256,7 +256,7 @@ export const collections = [
     slug: "best-recovery-clubs-london",
     href: "/collections/best-recovery-clubs-london",
     title: "Best recovery clubs in London",
-    metaTitle: "Best Recovery Clubs in London (2026) | Well+",
+    metaTitle: "Best Recovery Clubs in London: Curated Picks | Well+",
     metaDescription:
       "Explore London recovery clubs and studios offering saunas, cold plunges, cryotherapy, red light therapy and recovery-focused treatments.",
     eyebrow: "London recovery shortlist",
