@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { publicOfferShortlist } from "@/lib/service-discovery";
+import { explicitContentDate } from "@/lib/sitemap-dates";
+import { comparisonVenueCta } from "@/lib/comparison-values";
+import TrackedExternalLink from "@/components/TrackedExternalLink";
 import ServiceDirectory, {
   type ServiceDirectoryFacility,
 } from "@/components/ServiceDirectory";
@@ -82,12 +86,51 @@ export function ServiceDirectorySection({
   emptyText,
   prioritisedService,
 }: ServiceDirectorySectionProps) {
+  const picks = publicOfferShortlist(facilities);
   return (
     <section
       id="venues"
       className="surface-band-stone scroll-mt-24 px-5 py-6 sm:px-6 sm:py-8"
     >
       <div className="mx-auto max-w-6xl">
+        {picks.length >= 2 ? (
+          <div className="mb-6 rounded-xl border border-[#d8cebf] bg-[#fbf8f1] p-4 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-2xl sm:text-3xl">Start with public-access venues</h2>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-[#5f574c]">
+                  These venues have documented public access and a listed price. Compare the exact service, inclusions and current rates before booking.
+                </p>
+              </div>
+              <a href="#all-venues" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">Browse all venues ↓</a>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              {picks.map((venue) => {
+                const cta = comparisonVenueCta(venue);
+                const checked = explicitContentDate(venue.lastCheckedDate);
+                return (
+                  <article key={venue.slug} className="flex flex-col gap-2 rounded-lg border border-[#d8cebf] p-4">
+                    <Link href={`/facility/${venue.slug}`} className="font-semibold underline-offset-4 hover:underline">{venue.name}</Link>
+                    <p className="text-sm text-[#5f574c]">{venue.neighbourhood || venue.location || "London"}</p>
+                    <p className="text-sm">{venue.privateOrShared || venue.accessType}</p>
+                    {checked ? <p className="text-xs text-[#5f574c]">Listing information checked {checked.toISOString().slice(0, 10)}</p> : null}
+                    {cta ? <TrackedExternalLink href={cta.href} eventName="listing_cta_click"
+                      ariaLabel={`${cta.type === "booking" ? "Check booking at" : "Visit website for"} ${venue.name} (opens in new tab)`}
+                      properties={{ facility_slug: venue.slug, facility_name: venue.name, service_type: serviceType, source: "service_shortlist", cta_type: cta.type }}
+                      className="mt-auto inline-flex min-h-11 items-center text-sm underline underline-offset-4">
+                      {cta.type === "booking" ? "Check booking ↗" : "Venue website ↗"}
+                    </TrackedExternalLink> : null}
+                  </article>
+                );
+              })}
+            </div>
+            <Link href={`/compare?venues=${encodeURIComponent(picks.map((venue) => venue.slug).join(","))}`}
+              className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#29241d] px-5 py-2 text-sm text-[#fbf8f1] hover:bg-[#3d352b]">
+              Compare these {picks.length} venues
+            </Link>
+          </div>
+        ) : null}
+        <div id="all-venues" className="scroll-mt-24">
         <ServiceDirectory
           facilities={facilities}
           serviceType={serviceType}
@@ -95,6 +138,7 @@ export function ServiceDirectorySection({
           emptyText={emptyText}
           prioritisedService={prioritisedService}
         />
+        </div>
       </div>
     </section>
   );

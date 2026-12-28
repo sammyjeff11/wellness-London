@@ -5,7 +5,7 @@ import { getActivityPage } from "@/lib/activity-pages";
 const activity = getActivityPage("cold-plunge-london")!;
 
 export const metadata: Metadata = {
-  title: "Cold Plunge London: Ice Baths, Prices & Locations | Well+",
+  title: "Cold Plunge & Ice Baths in London: Compare Venues | Well+",
   description: "Compare London cold plunge and ice bath venues by price, location, access, facilities and whether sauna or full contrast therapy is included.",
   alternates: { canonical: activity.canonicalHref },
 };

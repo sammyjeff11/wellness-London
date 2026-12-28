@@ -11,10 +11,19 @@ import { pillarPages } from "@/lib/pillar-pages";
 import { longevityServicePages } from "@/lib/longevity-service-pages";
 import { absoluteUrl } from "@/lib/site";
 import { getPublishedMultiLocationBrands } from "@/lib/brand-pages";
-import { cleanValue, isUsefulValue } from "@/lib/useful-values";
+import { explicitContentDate, explicitPriceCheckDate, latestContentDate } from "@/lib/sitemap-dates";
+import { isUsefulValue } from "@/lib/useful-values";
 
-const directorySnapshotLastModified = new Date(directorySnapshot.generatedAt);
-const brandPagesLastModified = new Date("2026-09-04T10:41:18.000Z");
+const directorySnapshotLastModified = explicitContentDate(directorySnapshot.generatedAt);
+// Explicit date of the substantial booking/shortlist changes in this revision.
+const discoveryRevision = explicitContentDate("2026-12-28");
+const revisedPaths = new Set([
+  "/sauna-london", "/infrared-sauna-london", "/cold-plunge-london", "/contrast-therapy-london",
+  "/cryotherapy-london", "/red-light-therapy-london",
+  ...longevityServicePages.map((page) => page.href),
+  ...collections.filter((collection) => collection.slug.startsWith("best-")).map((collection) => collection.href),
+  "/luxury-wellness-spaces-london", "/editorial/best-saunas-london", "/editorial", "/site-map",
+]);
 
 type SitemapRoute = { path: string; priority: number; lastModified?: Date };
 
@@ -53,14 +62,6 @@ const staticRoutes: SitemapRoute[] = [
   { path: "/site-map", priority: 0.6 },
 ];
 
-function parseLastModified(value?: string) {
-  const cleaned = cleanValue(value);
-  if (!cleaned) return directorySnapshotLastModified;
-
-  const parsed = new Date(cleaned);
-  return Number.isNaN(parsed.getTime()) ? directorySnapshotLastModified : parsed;
-}
-
 function isSitemapFacility(facility: ReturnType<typeof toDirectoryFacility>) {
   return Boolean(
     isUsefulValue(facility.slug) &&
@@ -76,14 +77,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .map(({ brand }) => ({
       path: `/brand/${brand.slug}`,
       priority: 0.76,
-      lastModified: brandPagesLastModified,
+      lastModified: directorySnapshotLastModified,
     }));
   const neighbourhoodRoutes: SitemapRoute[] = getAvailableNeighbourhoods(directoryFacilities, neighbourhoodPages)
-    .map(({ page }) => ({ path: page.href, priority: 0.78 }));
+    .map(({ page }) => ({ path: page.href, priority: 0.78, lastModified: directorySnapshotLastModified }));
 
-  const routeEntries = [...staticRoutes, ...brandRoutes, ...neighbourhoodRoutes].map((route) => ({
-    url: absoluteUrl(route.path),
-    lastModified: route.lastModified ?? directorySnapshotLastModified,
+  const uniqueRoutes = new Map([...staticRoutes, ...brandRoutes, ...neighbourhoodRoutes].map((route) => [route.path, route]));
+  const routeEntries = [...uniqueRoutes.values()].map((route) => ({
+    url: absoluteUrl(route.path || "/"),
+    lastModified: latestContentDate(route.lastModified, revisedPaths.has(route.path) ? discoveryRevision : undefined),
     changeFrequency: "weekly" as const,
     priority: route.priority,
   }));
@@ -92,7 +94,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter(isSitemapFacility)
     .map((facility) => ({
       url: absoluteUrl(`/facility/${facility.slug}`),
-      lastModified: parseLastModified(facility.lastCheckedDate),
+      lastModified: latestContentDate(explicitContentDate(facility.lastCheckedDate), explicitPriceCheckDate(facility.priceNotes)),
       changeFrequency: "monthly" as const,
       priority: 0.6,
     }));

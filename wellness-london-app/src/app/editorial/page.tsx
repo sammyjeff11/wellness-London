@@ -57,7 +57,7 @@ const indexEntries: EditorialIndexEntry[] = [
   },
   {
     number: "04",
-    href: "/best-sauna-cold-plunge-london",
+    href: "/collections/best-contrast-therapy-london",
     tag: "Best Of",
     title: "Best sauna + cold plunge",
     standfirst:
