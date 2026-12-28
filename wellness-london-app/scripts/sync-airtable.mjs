@@ -104,6 +104,58 @@ async function downloadImage(url, destination) {
   await rename(temporary, destination);
 }
 
+// The separate Airtable Photo Credits field is a review manifest, not public data.
+// Only the explicit credit and hero permission are copied to the named attachment.
+function validCreditText(value) {
+  return typeof value === "string" && value.trim() === value && value.length >= 3 && value.length <= 150
+    && !/[\r\n<>@]/.test(value) && !/https?:|www\./i.test(value);
+}
+
+export function applyApprovedPhotoCredits(record, manifest, previous, existingSnapshot = false) {
+  const attachments = ["Cover Image", "Images"].flatMap((key) => record.fields[key] || []);
+  const currentIds = new Set(attachments.map((attachment) => attachment.id));
+  const priorById = new Map(["Cover Image", "Images"].flatMap((key) => previous?.fields?.[key] || []).map((attachment) => [attachment.id, attachment]));
+  const credits = new Map();
+  if (manifest != null && manifest !== "") {
+    let rows;
+    try { rows = JSON.parse(manifest); }
+    catch { throw new Error(`Invalid Photo Credits JSON for ${slugFor(record)}`); }
+    if (!Array.isArray(rows)) throw new Error(`Photo Credits must be an array for ${slugFor(record)}`);
+    for (const row of rows) {
+      if (!row || typeof row !== "object" || !currentIds.has(row.attachmentId)
+        || credits.has(row.attachmentId) || row.approved !== true
+        || !validCreditText(row.credit) || (row.heroAllowed !== undefined && typeof row.heroAllowed !== "boolean")
+        || Object.keys(row).some((key) => !["attachmentId", "approved", "credit", "heroAllowed"].includes(key))) {
+        throw new Error(`Invalid, duplicate, unmatched or unapproved photo credit for ${slugFor(record)}`);
+      }
+      credits.set(row.attachmentId, { credit: row.credit, heroAllowed: row.heroAllowed === true });
+    }
+  }
+  for (const key of ["Cover Image", "Images"]) {
+    if (!Array.isArray(record.fields[key])) continue;
+    record.fields[key] = record.fields[key].map((attachment) => {
+      const prior = priorById.get(attachment.id);
+      const reviewed = credits.get(attachment.id);
+      if (!reviewed && !prior) throw new Error(`New photo needs an approved credit for ${slugFor(record)}`);
+      if (!reviewed && prior?.credit && !existingSnapshot) throw new Error(`Previously credited photo lost its approval manifest for ${slugFor(record)}`);
+      const original = { ...attachment };
+      delete original.credit;
+      delete original.heroAllowed;
+      if (reviewed) return { ...original, ...reviewed };
+      if (existingSnapshot && prior?.credit) return { ...original, credit: prior.credit, heroAllowed: prior.heroAllowed === true };
+      return original;
+    });
+  }
+  return record;
+}
+
+function publicPhoto(attachment, url) {
+  return {
+    id: attachment.id, url, filename: attachment.filename || "Well+ image",
+    ...(attachment.credit ? { credit: attachment.credit, heroAllowed: attachment.heroAllowed === true } : {}),
+  };
+}
+
 async function mirrorAttachments(record) {
   const slug = slugFor(record);
   const fields = record.fields;
@@ -118,7 +170,7 @@ async function mirrorAttachments(record) {
       if (!/^[A-Za-z0-9_-]+$/.test(attachment.id)) throw new Error(`Invalid attachment ID for ${slug}`);
 
       if (attachment.url.startsWith("/venues/")) {
-        mirrored.push({ id: attachment.id, url: attachment.url, filename: attachment.filename || "Well+ image" });
+        mirrored.push(publicPhoto(attachment, attachment.url));
         continue;
       }
 
@@ -129,7 +181,7 @@ async function mirrorAttachments(record) {
       await mkdir(directory, { recursive: true });
 
       if (!(await fileExists(destination))) await downloadImage(attachment.url, destination);
-      mirrored.push({ id: attachment.id, url: relativeUrl, filename: attachment.filename || "Well+ image" });
+      mirrored.push(publicPhoto(attachment, relativeUrl));
     }
 
     if (mirrored.length > 0) fields[fieldName] = mirrored;
@@ -161,6 +213,13 @@ export function validateDirectoryRecords(records, previousPublishedCount = 0) {
 
     for (const fieldName of ["Cover Image", "Images"]) {
       for (const attachment of record.fields?.[fieldName] || []) {
+        if (attachment.credit !== undefined && (!validCreditText(attachment.credit) || typeof attachment.heroAllowed !== "boolean")) {
+          throw new Error(`Invalid public photo credit for ${slug}`);
+        }
+        if (attachment.heroAllowed !== undefined && !attachment.credit) throw new Error(`Hero permission without photo credit for ${slug}`);
+        if (Object.keys(attachment).some((key) => !["id", "url", "filename", "credit", "heroAllowed"].includes(key))) {
+          throw new Error(`Unexpected photo fields for ${slug}`);
+        }
         if (!String(attachment.url || "").startsWith(`/venues/${slug}/`)) {
           throw new Error(`Venue ${slug} still contains a remote or invalid image URL.`);
         }
@@ -283,14 +342,19 @@ function snapshotContent(snapshot) {
   return JSON.stringify({ schemaVersion: snapshot.schemaVersion, source: snapshot.source, records: snapshot.records });
 }
 
-async function publishSnapshots(rawDirectoryRecords, rawMappingRecords) {
+async function publishSnapshots(rawDirectoryRecords, rawMappingRecords, existingSnapshot = false) {
   const previousDirectory = await readJson(directoryPath);
   const previousMappings = await readJson(mappingPath);
   const previousPublishedCount = (previousDirectory?.records || []).filter(isPublishedIndexable).length;
 
   const directoryRecords = rawDirectoryRecords
     .filter(isPublishedIndexable)
-    .map((record) => ({ id: record.id, fields: sanitiseFields(record.fields, publicDirectoryFields) }))
+    .map((record) => applyApprovedPhotoCredits(
+      { id: record.id, fields: sanitiseFields(record.fields, publicDirectoryFields) },
+      record.fields["Photo Credits"],
+      previousDirectory?.records?.find((previous) => previous.id === record.id),
+      existingSnapshot,
+    ))
     .sort((a, b) => slugFor(a).localeCompare(slugFor(b)));
   const serviceMappingRecords = rawMappingRecords
     .map((record) => ({ id: record.id, fields: sanitiseFields(record.fields, mappingFields) }))
@@ -345,7 +409,7 @@ async function main() {
     const directory = await readJson(directoryPath);
     const mappings = await readJson(mappingPath);
     if (!directory || !mappings) throw new Error("Existing raw snapshots are required for initial preparation.");
-    await publishSnapshots(directory.records, mappings.records);
+    await publishSnapshots(directory.records, mappings.records, true);
     return;
   }
 

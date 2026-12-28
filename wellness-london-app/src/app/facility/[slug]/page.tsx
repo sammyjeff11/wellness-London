@@ -109,7 +109,8 @@ export async function generateMetadata({
   if (!facility) return { title: "Venue not found | Well+" };
 
   const description = getMetaDescription(facility);
-  const image = facility.images.find((item) => cleanUrl(item.url));
+  // Reviewed venue photos have on-site rights, not automatic off-site syndication rights.
+  const image = facility.images.find((item) => !item.credit && cleanUrl(item.url));
   const location = getCleanLocation(facility);
   const venueName = `${facility.name}${facility.name.toLowerCase().includes(location.toLowerCase()) ? "" : ` ${location}`}`;
   const services = getUsefulServiceLabels(
@@ -126,7 +127,7 @@ export async function generateMetadata({
       description,
       url: absoluteUrl(`/facility/${facility.slug}`),
       type: "website",
-      images: image ? [{ url: image.url, alt: facility.name }] : undefined,
+      images: image ? [{ url: image.url, alt: facility.name }] : [{ url: "/opengraph-image", alt: "Well Edit" }],
     },
   };
 }
@@ -141,6 +142,7 @@ function venueJsonLd(facility: AirtableFacility) {
     normaliseInstagramUrl(facility.instagramLink),
   ].filter(Boolean);
   const images = facility.images
+    .filter((image) => !image.credit)
     .map((image) => cleanUrl(image.url))
     .filter(Boolean);
 

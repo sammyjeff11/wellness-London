@@ -16,6 +16,7 @@ export type DedupeFacility = {
   images?: unknown[];
   galleryImages?: unknown[];
   imageUrl?: string;
+  imageCredit?: string;
   website?: string;
   phone?: string;
   email?: string;
@@ -294,6 +295,7 @@ function mergeKnownFields<T extends DedupeFacility>(primary: T, duplicate: T): T
     images: primary.images?.length ? primary.images : duplicate.images,
     galleryImages: primary.galleryImages?.length ? primary.galleryImages : duplicate.galleryImages,
     imageUrl: primary.imageUrl || duplicate.imageUrl,
+    imageCredit: primary.imageUrl ? primary.imageCredit : duplicate.imageCredit,
     address: primary.address || duplicate.address,
     neighbourhood: primary.neighbourhood || duplicate.neighbourhood,
     location: primary.location || duplicate.location,

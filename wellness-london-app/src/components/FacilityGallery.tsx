@@ -3,7 +3,7 @@ import { useState } from "react";
 import SafeImage from "@/components/SafeImage";
 import OverlayDialog from "@/components/OverlayDialog";
 
-type FacilityGalleryImage = { url: string; filename?: string };
+type FacilityGalleryImage = { url: string; filename?: string; credit?: string };
 export default function FacilityGallery({
   images,
   venueName,
@@ -28,11 +28,12 @@ export default function FacilityGallery({
       <button
         type="button"
         onClick={() => show(0)}
-        aria-label={`Open ${venueName} photo library`}
+        aria-label={`Open ${venueName} photo library${photos[0].credit ? `, ${photos[0].credit}` : ""}`}
         className="relative block aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#d8cebf]"
       >
         <SafeImage
           src={photos[0].url}
+          credit={photos[0].credit}
           alt={`${venueName}, venue photograph`}
           fill
           priority
@@ -63,6 +64,7 @@ export default function FacilityGallery({
           <div className="relative aspect-[4/3] bg-[#29241d]">
             <SafeImage
               src={photos[active].url}
+              credit={photos[active].credit}
               alt={`${venueName}, photograph ${active + 1}`}
               fill
               sizes="640px"
@@ -98,17 +100,20 @@ export default function FacilityGallery({
                 key={`${photo.url}-${index}`}
                 type="button"
                 onClick={() => setActive(index)}
-                aria-label={`Show photo ${index + 1}`}
+                aria-label={`Show photo ${index + 1}${photo.credit ? `, ${photo.credit}` : ""}`}
                 aria-pressed={active === index}
-                className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 ${active === index ? "border-[#29241d]" : "border-transparent"}`}
+                className={`w-24 shrink-0 rounded-lg border-2 p-1 ${active === index ? "border-[#29241d]" : "border-transparent"}`}
               >
-                <SafeImage
-                  src={photo.url}
-                  alt=""
-                  fill
-                  sizes="80px"
-                  className="object-cover"
-                />
+                <div className="relative h-16 w-full overflow-hidden rounded">
+                  <SafeImage
+                    src={photo.url}
+                    alt=""
+                    fill
+                    sizes="80px"
+                    className="object-cover"
+                  />
+                </div>
+                {photo.credit ? <span className="block break-words pt-1 text-left text-xs leading-snug">{photo.credit}</span> : null}
               </button>
             ))}
           </div>

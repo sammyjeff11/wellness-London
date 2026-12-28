@@ -1,3 +1,4 @@
+import { canUseVenueHero } from "@/lib/image-utils";
 import Link from "next/link";
 import SafeImage from "@/components/SafeImage";
 import AnalyticsPageView from "@/components/AnalyticsPageView";
@@ -174,8 +175,8 @@ export default async function LongevityServicePage({
     matchingFacilities.map(toDirectoryFacility),
   );
   const heroImage = matchingFacilities.find(
-    (facility) => facility.images.length > 0,
-  )?.images[0];
+    (facility) => facility.images.some(canUseVenueHero),
+  )?.images.find(canUseVenueHero);
 
   const itemListSchema = {
     "@context": "https://schema.org",
@@ -255,6 +256,7 @@ export default async function LongevityServicePage({
           {heroImage ? (
             <SafeImage
               src={heroImage.url}
+              credit={heroImage.credit}
               alt={`${page.label} provider in London`}
               fill
               priority
