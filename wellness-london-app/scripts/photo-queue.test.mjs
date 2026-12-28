@@ -58,3 +58,8 @@ test("creative-commons discovery exposes search only, never false rights approva
   assert.equal(queue.venues[0].rightsStatus, "not_reviewed");
   assert.ok(queue.venues[0].commonsSearchUrl.startsWith("https://commons.wikimedia.org/"));
 });
+
+test("blank or missing photo metadata never turns the website URL into an image candidate", () => {
+  assert.deepEqual(imageCandidates("<title>Venue</title>", "https://venue.example/"), []);
+  assert.deepEqual(imageCandidates('<meta property="og:image" content="  ">', "https://venue.example/"), []);
+});

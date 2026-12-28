@@ -38,7 +38,8 @@ function extractMeta(html, key) {
 export function imageCandidates(html, pageUrl) {
   const results = [];
   for (const key of ["og:image", "twitter:image"]) {
-    const raw = extractMeta(html, key);
+    const raw = extractMeta(html, key).trim();
+    if (!raw) continue;
     try {
       const url = new URL(raw, pageUrl);
       if (url.protocol !== "https:" || url.username || url.password || !url.hostname) continue;
